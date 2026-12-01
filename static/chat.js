@@ -13,8 +13,34 @@ const quoteItems = document.querySelector("#quote-items");
 const quoteStatus = document.querySelector("#quote-status");
 const quoteConfirm = document.querySelector("#quote-confirm");
 const quoteClose = document.querySelector("#quote-close");
+const chat = document.querySelector("#bakery-chat");
+const expandChat = document.querySelector("#chat-expand");
+const gallery = document.querySelector("#gallery-shelf");
 const usd = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
 const deadlineFollowUp = /^(?:(?:so\s+)?(?:when(?:\s+exactly)?|(?:exact |what )(?:date|day|time)|what(?:'s| is) the (?:exact )?(?:date|time))|(?:at\s+)?(?:\d{1,2}(?::[0-5]\d)?\s*[ap]\.?m\.?|(?:[01]\d|2[0-3]):[0-5]\d))[?.!\s]*$/i;
+
+function setChatExpanded(expanded) {
+  chat.classList.toggle("chat-full", expanded);
+  expandChat.setAttribute("aria-pressed", String(expanded));
+  expandChat.textContent = expanded ? "Restore" : "Full screen";
+  messages.scrollTop = messages.scrollHeight;
+}
+
+expandChat.addEventListener("click", () => setChatExpanded(!chat.classList.contains("chat-full")));
+chat.addEventListener("toggle", (event) => {
+  if (event.newState === "closed") setChatExpanded(false);
+});
+
+gallery.addEventListener("wheel", (event) => {
+  if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+  const direction = Math.sign(event.deltaY);
+  const atStart = direction < 0 && gallery.scrollLeft <= 1;
+  const atEnd = direction > 0 && gallery.scrollLeft + gallery.clientWidth >= gallery.scrollWidth - 1;
+  if (atStart || atEnd) return;
+  event.preventDefault();
+  const step = gallery.firstElementChild.offsetWidth + parseFloat(getComputedStyle(gallery).gap);
+  gallery.scrollBy({left: direction * step});
+}, {passive: false});
 
 function addMessage(text, role, sources = []) {
   const message = document.createElement("div");

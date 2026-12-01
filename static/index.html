@@ -3,24 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f1e7">
-  <title>Flour &amp; Fable Bakery</title>
+  <meta name="theme-color" content="#f8efe5">
+  <title>Dough It Bakery</title>
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/chat.js" defer></script>
 </head>
 <body>
   <header class="masthead">
-    <div class="wordmark" aria-label="Flour and Fable">Flour <i>&amp;</i> Fable</div>
+    <a class="wordmark" href="/" aria-label="Dough It home">Dough <i>It</i></a>
+    <nav class="site-nav" aria-label="Bakery">
+      <a href="#menu-title">Menu</a>
+      <a href="#gallery-title">Gallery</a>
+    </nav>
     <span>14 Briar Lane, Alderwick</span>
   </header>
   <main>
     <section class="intro" aria-labelledby="hero-title">
       <div class="intro-copy">
+        <span class="hero-ribbon" aria-hidden="true"><i></i></span>
         <h1 id="hero-title">From our oven to your table.</h1>
         <p>Crusty loaves, flaky pastries, and cakes for the days worth celebrating.</p>
       </div>
       <div class="intro-photo">
-        <img src="/static/photos/celebration-cake.png" width="285" height="400" alt="A hand-piped celebration cake with ribbon bows" fetchpriority="high">
+        <img src="/static/photos/layer-cake.png" width="587" height="457" alt="Chocolate layer cake with a slice removed" fetchpriority="high">
       </div>
     </section>
     <section class="menu" aria-labelledby="menu-title">
@@ -30,10 +35,10 @@
           <div class="menu-copy">
             <h3>Bread</h3>
             <dl>
-              <div><dt>Country sourdough</dt><dd>$9</dd></div>
-              <div><dt>Rosemary sea-salt focaccia</dt><dd>$7</dd></div>
-              <div><dt>Seeded rye</dt><dd>$10</dd></div>
-              <div><dt>French baguette</dt><dd>$5</dd></div>
+              <div><dt><img src="/static/photos/sourdough.png" alt="" loading="lazy">Country sourdough</dt><dd>$9</dd></div>
+              <div><dt><img src="/static/photos/focaccia.png" alt="" loading="lazy">Rosemary sea-salt focaccia</dt><dd>$7</dd></div>
+              <div><dt><img src="/static/photos/seeded-rye.png" alt="" loading="lazy">Seeded rye</dt><dd>$10</dd></div>
+              <div><dt><img src="/static/photos/french-baguette.png" alt="" loading="lazy">French baguette</dt><dd>$5</dd></div>
             </dl>
           </div>
         </article>
@@ -78,15 +83,20 @@
     </section>
     <section class="gallery" aria-labelledby="gallery-title">
       <h2 id="gallery-title">More items!</h2>
-      <div class="gallery-grid">
-        <img src="/static/photos/doughnuts.png" alt="Chocolate-glazed doughnuts" loading="lazy">
-        <img src="/static/photos/berry-cake.png" alt="Red cake topped with strawberries" loading="lazy">
-        <img src="/static/photos/cake-slice.png" alt="Slice of chocolate layer cake" loading="lazy">
-        <img src="/static/photos/mini-cakes.png" alt="Colorful iced mini cakes" loading="lazy">
-      </div>
+      <ul id="gallery-shelf" class="gallery-grid" tabindex="0" aria-labelledby="gallery-title">
+        <li><figure><img src="/static/photos/jam-scone.png" alt="" loading="lazy"><figcaption>Jam and cream scone</figcaption></figure></li>
+        <li><figure><img src="/static/photos/blueberry-scones.png" alt="" loading="lazy"><figcaption>Blueberry scones</figcaption></figure></li>
+        <li><figure><img src="/static/photos/double-chocolate-cookies.png" alt="" loading="lazy"><figcaption>Double chocolate cookies</figcaption></figure></li>
+        <li><figure><img src="/static/photos/hero-cake.png" alt="" loading="lazy"><figcaption>Pink ribbon cake</figcaption></figure></li>
+        <li><figure><img src="/static/photos/celebration-cake.png" alt="" loading="lazy"><figcaption>Piped celebration cake</figcaption></figure></li>
+        <li><figure><img src="/static/photos/doughnuts.png" alt="" loading="lazy"><figcaption>Chocolate-glazed doughnuts</figcaption></figure></li>
+        <li><figure><img src="/static/photos/berry-cake.png" alt="" loading="lazy"><figcaption>Strawberry-topped cake</figcaption></figure></li>
+        <li><figure><img src="/static/photos/cake-slice.png" alt="" loading="lazy"><figcaption>Chocolate layer cake slice</figcaption></figure></li>
+        <li><figure><img src="/static/photos/mini-cakes.png" alt="" loading="lazy"><figcaption>Iced mini cakes</figcaption></figure></li>
+      </ul>
     </section>
     <footer>
-      <p>Flour &amp; Fable is a fictional bakery.</p>
+      <p>Dough It is a fictional bakery.</p>
       <p>Wednesday–Friday 8 a.m.–3 p.m. · Saturday–Sunday 8 a.m.–2 p.m.</p>
     </footer>
   </main>
@@ -95,12 +105,15 @@
   </button>
   <section id="bakery-chat" class="chat" popover role="dialog" aria-labelledby="chat-title">
       <div class="chat-header">
-        <div class="mark" aria-hidden="true">F<span>&amp;</span>F</div>
-        <div><h2 id="chat-title">The bakery counter</h2><p>Flour &amp; Fable customer support</p></div>
-        <button class="chat-close" type="button" popovertarget="bakery-chat" popovertargetaction="hide" aria-label="Close chat">×</button>
+        <div class="mark" aria-hidden="true">DI</div>
+        <div><h2 id="chat-title">The bakery counter</h2><p>Dough It customer support</p></div>
+        <div class="chat-tools">
+          <button id="chat-expand" type="button" aria-pressed="false">Full screen</button>
+          <button class="chat-close" type="button" popovertarget="bakery-chat" popovertargetaction="hide" aria-label="Close chat">×</button>
+        </div>
       </div>
       <div id="messages" class="messages" role="log" aria-label="Conversation" aria-live="polite">
-        <div class="message assistant"><p>Welcome to Flour &amp; Fable! What can I help you with today?</p></div>
+        <div class="message assistant"><p>Welcome to Dough It! What can I help you with today?</p></div>
       </div>
       <div class="chat-bottom">
         <div class="suggestions" aria-label="Suggested questions">

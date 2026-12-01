@@ -1,4 +1,4 @@
-# Flour & Fable bakery chatbot
+# Dough It bakery chatbot
 
 A local customer support chatbot for a fictional bakery. FastAPI serves the chat interface and API, BM25 retrieves relevant sections from `data/`, and Ollama runs `qwen2.5:3b` on your computer.
 

@@ -1,10 +1,10 @@
 # Frequently asked questions
 
 ## Opening hours & location
-Flour & Fable is open Wednesday through Friday from 8 a.m. to 3 p.m. and Saturday and Sunday from 8 a.m. to 2 p.m. The bakery is closed Monday and Tuesday. Visit us at 14 Briar Lane in the fictional town of Alderwick.
+Dough It is open Wednesday through Friday from 8 a.m. to 3 p.m. and Saturday and Sunday from 8 a.m. to 2 p.m. The bakery is closed Monday and Tuesday. Visit us at 14 Briar Lane in the fictional town of Alderwick.
 
 ## Vegan & gluten-free options
-The country sourdough and rosemary sea-salt focaccia are made without animal-derived ingredients. Flour & Fable does not offer gluten-free items.
+The country sourdough and rosemary sea-salt focaccia are made without animal-derived ingredients. Dough It does not offer gluten-free items.
 
 ## Allergens & shared equipment
 The bakery handles wheat, milk, eggs, soy, sesame, and tree nuts on shared equipment. Cross-contact is possible. The tahini cookie contains sesame. Ask the bakery about specific ingredients before ordering.

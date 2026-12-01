@@ -10,7 +10,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 from query_nlp import normalize
 
 MODEL = "qwen2.5:3b"
-FALLBACK = "I couldn't find that in the Flour & Fable guides. For bakery questions, contact hello@flourandfable.example."
+FALLBACK = "I couldn't find that in the Dough It guides. For bakery questions, contact hello@flourandfable.example."
 STOP_WORDS = set("""
     a about am an and are as at be but by can could do does for from had has
     have how i if in is it me much my need of on or our should so tell than that the

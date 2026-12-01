@@ -15,7 +15,7 @@ from rag import BM25, FALLBACK, OllamaUnavailable, generate_answer
 ROOT = Path(__file__).resolve().parent
 INDEX = BM25(ROOT / "data")
 CATALOG = catalog(INDEX.passages)
-app = FastAPI(title="Flour & Fable")
+app = FastAPI(title="Dough It")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 

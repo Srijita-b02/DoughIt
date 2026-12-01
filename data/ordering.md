@@ -7,7 +7,7 @@ To preorder, email hello@flourandfable.example with your name, the items and qua
 Submit bread, pastry, and cookie preorders at least 24 hours before pickup. Celebration cakes require at least 72 hours' notice. For orders of 24 or more pastries or cookies, allow at least 48 hours.
 
 ## Pickup & delivery
-Pick up at the bakery counter during opening hours and give the name on your order. Flour & Fable offers pickup only. Delivery and shipping are unavailable.
+Pick up at the bakery counter during opening hours and give the name on your order. Dough It offers pickup only. Delivery and shipping are unavailable.
 
 ## Pickup by someone else
 A friend or family member can pick up your prepaid order. Ask them to give the name on the order at the bakery counter.
