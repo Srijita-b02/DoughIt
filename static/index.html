@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f1e7">
+  <title>Flour &amp; Fable Bakery</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/chat.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wordmark" aria-label="Flour and Fable">Flour <i>&amp;</i> Fable</div>
+    <span>14 Briar Lane, Alderwick</span>
+  </header>
+  <main>
+    <h1>Bakery help desk</h1>
+  <section class="chat" aria-labelledby="chat-title">
+      <div class="chat-header">
+        <div class="mark" aria-hidden="true">F<span>&amp;</span>F</div>
+        <div><h2 id="chat-title">The bakery counter</h2><p>Flour &amp; Fable customer support</p></div>
+      </div>
+      <div id="messages" class="messages" role="log" aria-label="Conversation" aria-live="polite">
+        <div class="message assistant"><p>Welcome to Flour &amp; Fable! What can I help you with today?</p></div>
+      </div>
+      <div class="chat-bottom">
+        <div class="suggestions" aria-label="Suggested questions">
+          <button type="button" data-question="What pastries are on the menu and how much do they cost?">Menu &amp; prices</button>
+          <button type="button" data-question="How do I preorder a celebration cake, and how much notice do you need?">Preorder a cake</button>
+          <button type="button" data-question="What are your opening hours?">Opening hours</button>
+          <button type="button" data-question="What is your cancellation policy?">Cancellations</button>
+        </div>
+        <form id="chat-form">
+          <label class="sr-only" for="question">Your question</label>
+          <input id="question" name="question" placeholder="Ask a bakery question…" maxlength="500" required autofocus>
+          <button id="send" type="submit">Send</button>
+        </form>
+      </div>
+  </section>
+  </main>
+</body>
+</html>

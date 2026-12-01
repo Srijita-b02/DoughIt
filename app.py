@@ -1,0 +1,63 @@
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field, field_validator
+
+from rag import BM25, FALLBACK, OllamaUnavailable, generate_answer
+
+ROOT = Path(__file__).resolve().parent
+INDEX = BM25(ROOT / "data")
+app = FastAPI(title="Flour & Fable")
+app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
+
+
+class ChatRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+
+    @field_validator("question")
+    @classmethod
+    def strip_question(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Enter a question.")
+        return value.strip()
+
+
+class Source(BaseModel):
+    title: str
+    section: str
+    url: str
+
+
+class ChatReply(BaseModel):
+    answer: str
+    sources: list[Source]
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(ROOT / "static" / "index.html")
+
+
+@app.get("/sources/{filename}/{number}")
+def source(filename: str, number: int):
+    for passage in INDEX.passages:
+        if (passage.filename, passage.number) == (filename, number):
+            return PlainTextResponse(f"{passage.title}\n\n{passage.heading}\n\n{passage.body}\n")
+    raise HTTPException(404, "Source section not found.")
+
+
+@app.post("/api/chat", response_model=ChatReply)
+def chat(request: ChatRequest):
+    passages = INDEX.search(request.question)
+    if not passages:
+        return ChatReply(answer=FALLBACK, sources=[])
+    try:
+        answer, ids = generate_answer(request.question, passages)
+    except OllamaUnavailable as exc:
+        raise HTTPException(503, "The local model is unavailable. Start Ollama and make sure qwen2.5:3b is installed, then try again.") from exc
+    cited = [passages[i - 1] for i in ids]
+    return ChatReply(answer=answer, sources=[
+        Source(title=p.title, section=p.heading, url=f"/sources/{p.filename}/{p.number}") for p in cited
+    ])
