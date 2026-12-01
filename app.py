@@ -5,6 +5,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
+from query_nlp import interpret
 from rag import BM25, FALLBACK, OllamaUnavailable, generate_answer
 
 ROOT = Path(__file__).resolve().parent
@@ -15,6 +16,8 @@ app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 class ChatRequest(BaseModel):
     question: str = Field(min_length=1, max_length=500)
+    previous_question: str = Field(default="", max_length=500)
+    earlier_question: str = Field(default="", max_length=500)
 
     @field_validator("question")
     @classmethod
@@ -50,11 +53,12 @@ def source(filename: str, number: int):
 
 @app.post("/api/chat", response_model=ChatReply)
 def chat(request: ChatRequest):
-    passages = INDEX.search(request.question)
+    query, product = interpret(request.question, request.previous_question, request.earlier_question)
+    passages = INDEX.search(query)
     if not passages:
         return ChatReply(answer=FALLBACK, sources=[])
     try:
-        answer, ids = generate_answer(request.question, passages)
+        answer, ids = generate_answer(request.question, passages, product, query)
     except OllamaUnavailable as exc:
         raise HTTPException(503, "The local model is unavailable. Start Ollama and make sure qwen2.5:3b is installed, then try again.") from exc
     cited = [passages[i - 1] for i in ids]

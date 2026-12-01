@@ -1,0 +1,65 @@
+"""Normalize bakery language and resolve short, context-dependent questions."""
+
+import re
+import unicodedata
+
+
+PHRASES = (
+    (r"\b(?:what time do you (?:close|open)|when do you (?:close|open)|business hours|store hours|closing time)\b", "opening hours"),
+    (r"\b(?:how far (?:ahead|in advance)|how early|how much notice|lead time)\b", "order deadlines"),
+    (r"\b(?:place (?:an?|my) order|order ahead|pre[ -]order|reserve)\b", "preorder"),
+    (r"\b(?:drop (?:it|them|my order) off|bring (?:it|them|my order) to me|drop[ -]off)\b", "delivery"),
+    (r"\b(?:pick up|collect(?:ion)?)\b", "pickup"),
+    (r"\b(?:friend|family member|someone else)\b(?=[^.!?]{0,35}\bpickup\b)", "someone else"),
+    (r"\b(?:get my money back|reimburse(?:ment)?)\b", "refund"),
+    (r"\b(?:walk[ -]ins?|(?:(?:show up|come in|stop by) )?without (?:a )?preorder)\b", "walk-in availability"),
+    (r"\b(?:how many (?:does it|do they) feed|feed|feeds|servings?|portions?)\b", "serves"),
+    (r"\b(?:birthday|party|celebration) cakes?\b", "celebration cake"),
+    (r"\b(?:write (?:a |the )?(?:name|message)|cake wording|personalized message)\b", "inscription"),
+    (r"\b(?:keep fresh|stay fresh|shelf life|store it)\b", "storage"),
+    (r"\b(?:plant[ -]based|without animal products)\b", "vegan"),
+    (r"\b(?:coeliac|celiac)\b", "gluten free"),
+    (r"\b(?:gift voucher|gift certificate)\b", "gift card"),
+    (r"\b(?:costs?|priced|prices?)\b", "pricing"),
+    (r"\bhow much\b(?!\s+notice)", "pricing"),
+    (r"\bcrois{1,2}ants?\b", "croissant"),
+    (r"\b(?:choc|choclate)\b", "chocolate"),
+    (r"\b(?:customisted|customi[sz](?:ed|e|ation)|personalised|personalized)\b", "custom"),
+)
+NORMALIZATIONS = [(re.compile(pattern), replacement) for pattern, replacement in PHRASES]
+PRODUCT = re.compile(
+    r"\b(?:(?:dark chocolate|vanilla bean|celebration) cake|(?:[68][ -]inch )?cake|"
+    r"(?:butter|chocolate|almond) croissant|croissant|"
+    r"(?:country )?sourdough|(?:rosemary sea[ -]salt )?focaccia|(?:seeded )?rye|"
+    r"(?:brown butter chocolate chip|tahini chocolate chip|tahini) cookie|cookie|"
+    r"(?:raspberry jam )?scone|(?:cardamom )?bun|pastry box|pastry|bread|gift card)s?\b"
+)
+REFERENCE = re.compile(r"\b(?:it|they|them|that (?:one|item)|those|this (?:one|item))\b")
+SHORT_QUESTION = re.compile(
+    r"(?:and )?(?:pricing|(?:and )?prices?|ingredients|allergens?|storage|serves|vegan|gluten free|"
+    r"what about (?:pricing|storage|ingredients|allergens?))(?: please)?"
+)
+
+
+def normalize(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text).casefold().replace("’", "'")
+    for pattern, replacement in NORMALIZATIONS:
+        text = pattern.sub(replacement, text)
+    return text
+
+
+def interpret(question: str, previous: str, earlier: str) -> tuple[str, str]:
+    """Return search text and a product reference to supply to the answer model."""
+    query = normalize(question)
+    if PRODUCT.search(query) or not (
+        REFERENCE.search(query) or SHORT_QUESTION.fullmatch(query.strip(" ?!."))
+    ):
+        return query, ""
+    for turn in (previous, earlier):
+        products = list(dict.fromkeys(match.group() for match in PRODUCT.finditer(normalize(turn))))
+        if len(products) == 1:
+            product = products[0]
+            return f"{query} {product}", product
+        if products:
+            break
+    return query, ""

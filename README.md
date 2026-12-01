@@ -39,6 +39,8 @@ Edit the Markdown files in `data/`. Use a first-level title followed by second-l
 
 For each question, BM25 selects up to five sections that score at least 40% of the best match. The model receives numbered sentences from those sections and uses [Ollama structured outputs](https://ollama.com/blog/structured-outputs) to select the sentences that answer the question. FastAPI validates the selected IDs, quotes the original text, and links to the corresponding sections. If retrieval finds no match or the model supplies no usable selection, the app returns the same coverage fallback. An unavailable model returns a separate service error.
 
+Before retrieval, a local NLP layer maps common paraphrases and spellings to the vocabulary used in the guides. It can also recover a single product from the previous questions for follow-ups like “How long does it stay fresh?” Try asking “Do you drop my order off?”, “Can I buy a gift voucher?”, or “Can my friend collect my order?”
+
 ## API example
 
 ```cmd

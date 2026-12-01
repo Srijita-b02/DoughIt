@@ -4,6 +4,8 @@ const messages = document.querySelector("#messages");
 const suggestions = document.querySelectorAll("[data-question]");
 const buttons = [document.querySelector("#send"), ...suggestions];
 let pending = false;
+let previousQuestion = "";
+let earlierQuestion = "";
 function addMessage(text, role, sources = []) {
   const message = document.createElement("div");
   message.className = `message ${role}`;
@@ -47,7 +49,7 @@ form.addEventListener("submit", async (event) => {
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({question}),
+      body: JSON.stringify({question, previous_question: previousQuestion, earlier_question: earlierQuestion}),
     });
     const data = await response.json();
     if (!response.ok) {
@@ -55,6 +57,8 @@ form.addEventListener("submit", async (event) => {
     }
     loading.remove();
     addMessage(data.answer, "assistant", data.sources);
+    earlierQuestion = previousQuestion;
+    previousQuestion = question;
   } catch (error) {
     loading.remove();
     addMessage(error instanceof TypeError ? "The bakery help desk is unreachable. Check that the local app is running and try again." : error.message, "error");
