@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -5,6 +6,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
+from cake_dates import is_item_reply, order_deadline, pickup_timing
 from query_nlp import interpret
 from rag import BM25, FALLBACK, OllamaUnavailable, generate_answer
 
@@ -36,6 +38,7 @@ class Source(BaseModel):
 class ChatReply(BaseModel):
     answer: str
     sources: list[Source]
+    order_item_follow_up: bool = False
 
 
 @app.get("/", include_in_schema=False)
@@ -53,12 +56,29 @@ def source(filename: str, number: int):
 
 @app.post("/api/chat", response_model=ChatReply)
 def chat(request: ChatRequest):
-    query, product = interpret(request.question, request.previous_question, request.earlier_question)
+    question = request.question
+    query, product = interpret(question, request.previous_question, request.earlier_question)
+    hours = next((p for p in INDEX.passages if p.heading == "Opening hours & location"), None)
+    if hours:
+        timing = pickup_timing(question, request.previous_question, request.earlier_question, hours.body, date.today())
+        if timing:
+            return ChatReply(answer=timing, order_item_follow_up=is_item_reply(question), sources=[
+                Source(title=hours.title, section=hours.heading, url=f"/sources/{hours.filename}/{hours.number}")
+            ])
+    ordering = next((p for p in INDEX.passages if p.filename == "ordering.md" and p.heading == "Order deadlines"), None)
+    if ordering:
+        deadline = order_deadline(
+            question, request.previous_question, request.earlier_question, ordering.body, date.today()
+        )
+        if deadline:
+            return ChatReply(answer=deadline, order_item_follow_up=is_item_reply(question), sources=[
+                Source(title=ordering.title, section=ordering.heading, url=f"/sources/{ordering.filename}/{ordering.number}")
+            ])
     passages = INDEX.search(query)
     if not passages:
         return ChatReply(answer=FALLBACK, sources=[])
     try:
-        answer, ids = generate_answer(request.question, passages, product, query)
+        answer, ids = generate_answer(question, passages, product, query)
     except OllamaUnavailable as exc:
         raise HTTPException(503, "The local model is unavailable. Start Ollama and make sure qwen2.5:3b is installed, then try again.") from exc
     cited = [passages[i - 1] for i in ids]

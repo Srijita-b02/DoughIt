@@ -6,6 +6,9 @@ const buttons = [document.querySelector("#send"), ...suggestions];
 let pending = false;
 let previousQuestion = "";
 let earlierQuestion = "";
+let previousWasOrderItem = false;
+const deadlineFollowUp = /^(?:(?:so\s+)?(?:when(?:\s+exactly)?|(?:exact |what )(?:date|day|time)|what(?:'s| is) the (?:exact )?(?:date|time))|(?:at\s+)?(?:\d{1,2}(?::[0-5]\d)?\s*[ap]\.?m\.?|(?:[01]\d|2[0-3]):[0-5]\d))[?.!\s]*$/i;
+
 function addMessage(text, role, sources = []) {
   const message = document.createElement("div");
   message.className = `message ${role}`;
@@ -57,8 +60,16 @@ form.addEventListener("submit", async (event) => {
     }
     loading.remove();
     addMessage(data.answer, "assistant", data.sources);
-    earlierQuestion = previousQuestion;
-    previousQuestion = question;
+    if (!deadlineFollowUp.test(question)) {
+      if (!data.order_item_follow_up || !previousWasOrderItem) {
+        earlierQuestion = previousQuestion;
+      }
+      previousWasOrderItem = data.order_item_follow_up;
+      const menuSections = data.sources.filter(source => source.url.startsWith("/sources/menu.md/"));
+      const pastryOnly = menuSections.length > 0 &&
+        menuSections.every(source => ["Pastries", "Cookies & boxes"].includes(source.section));
+      previousQuestion = pastryOnly && question.length <= 491 ? `${question} pastries` : question;
+    }
   } catch (error) {
     loading.remove();
     addMessage(error instanceof TypeError ? "The bakery help desk is unreachable. Check that the local app is running and try again." : error.message, "error");

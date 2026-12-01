@@ -31,6 +31,8 @@ Internet access is needed for the initial dependency and model downloads. Questi
 - “Can I get a refund if I cancel a cake two days before pickup?”
 - “What is the capital of Iceland?” should return the coverage fallback.
 
+For a preorder, include the item and pickup date, such as “When should I book a cake for 17th Dec?” Include the quantity if you’re ordering 24 or more pastries or cookies. The app uses the next occurrence if you omit the year. Include a pickup time for an exact cutoff, or ask “exact time?” and reply with a pickup time such as “10 a.m.” The chat can use the item from your preceding question.
+
 Click a citation to read its exact source section. The chatbot provides information about ordering and policies. It has no access to live inventory or order records.
 
 ## Update the bakery guides
