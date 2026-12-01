@@ -14,11 +14,90 @@
     <span>14 Briar Lane, Alderwick</span>
   </header>
   <main>
-    <h1>Bakery help desk</h1>
-  <section class="chat" aria-labelledby="chat-title">
+    <section class="intro" aria-labelledby="hero-title">
+      <div class="intro-copy">
+        <h1 id="hero-title">From our oven to your table.</h1>
+        <p>Crusty loaves, flaky pastries, and cakes for the days worth celebrating.</p>
+      </div>
+      <div class="intro-photo">
+        <img src="/static/photos/celebration-cake.png" width="285" height="400" alt="A hand-piped celebration cake with ribbon bows" fetchpriority="high">
+      </div>
+    </section>
+    <section class="menu" aria-labelledby="menu-title">
+      <h2 id="menu-title">The bakery menu</h2>
+      <div class="menu-grid">
+        <article class="menu-card bread-card">
+          <div class="menu-copy">
+            <h3>Bread</h3>
+            <dl>
+              <div><dt>Country sourdough</dt><dd>$9</dd></div>
+              <div><dt>Rosemary sea-salt focaccia</dt><dd>$7</dd></div>
+              <div><dt>Seeded rye</dt><dd>$10</dd></div>
+              <div><dt>French baguette</dt><dd>$5</dd></div>
+            </dl>
+          </div>
+        </article>
+        <article class="menu-card">
+          <img src="/static/photos/croissants.png" alt="Golden croissants on a plate" loading="lazy">
+          <div class="menu-copy">
+            <h3>Pastries</h3>
+            <dl>
+              <div><dt>Butter croissant</dt><dd>$4.25</dd></div>
+              <div><dt>Chocolate croissant</dt><dd>$4.75</dd></div>
+              <div><dt>Cardamom bun</dt><dd>$4.50</dd></div>
+              <div><dt>Raspberry jam scone</dt><dd>$3.75</dd></div>
+              <div><dt>Almond croissant</dt><dd>$5.25</dd></div>
+              <div><dt>Blueberry muffin</dt><dd>$4</dd></div>
+            </dl>
+          </div>
+        </article>
+        <article class="menu-card">
+          <img src="/static/photos/cookies.png" alt="Chocolate chip cookies on a cooling rack" loading="lazy">
+          <div class="menu-copy">
+            <h3>Cookies &amp; boxes</h3>
+            <dl>
+              <div><dt>Brown butter chocolate chip cookie</dt><dd>$3.25</dd></div>
+              <div><dt>Tahini chocolate chip cookie</dt><dd>$3.50</dd></div>
+              <div><dt>Oatmeal raisin cookie</dt><dd>$3</dd></div>
+              <div><dt>Pastry box</dt><dd>$25</dd></div>
+            </dl>
+          </div>
+        </article>
+        <article class="menu-card">
+          <img src="/static/photos/chocolate-cake.png" alt="Chocolate-frosted cake topped with chocolate curls" loading="lazy">
+          <div class="menu-copy">
+            <h3>Celebration cakes</h3>
+            <p>Vanilla bean or dark chocolate</p>
+            <dl>
+              <div><dt>6-inch · serves 6–8</dt><dd>$42</dd></div>
+              <div><dt>8-inch · serves 10–14</dt><dd>$62</dd></div>
+            </dl>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section class="gallery" aria-labelledby="gallery-title">
+      <h2 id="gallery-title">More items!</h2>
+      <div class="gallery-grid">
+        <img src="/static/photos/doughnuts.png" alt="Chocolate-glazed doughnuts" loading="lazy">
+        <img src="/static/photos/berry-cake.png" alt="Red cake topped with strawberries" loading="lazy">
+        <img src="/static/photos/cake-slice.png" alt="Slice of chocolate layer cake" loading="lazy">
+        <img src="/static/photos/mini-cakes.png" alt="Colorful iced mini cakes" loading="lazy">
+      </div>
+    </section>
+    <footer>
+      <p>Flour &amp; Fable is a fictional bakery.</p>
+      <p>Wednesday–Friday 8 a.m.–3 p.m. · Saturday–Sunday 8 a.m.–2 p.m.</p>
+    </footer>
+  </main>
+  <button id="chat-launcher" type="button" popovertarget="bakery-chat">
+    <span class="chat-icon" aria-hidden="true"></span> Chat with us
+  </button>
+  <section id="bakery-chat" class="chat" popover role="dialog" aria-labelledby="chat-title">
       <div class="chat-header">
         <div class="mark" aria-hidden="true">F<span>&amp;</span>F</div>
         <div><h2 id="chat-title">The bakery counter</h2><p>Flour &amp; Fable customer support</p></div>
+        <button class="chat-close" type="button" popovertarget="bakery-chat" popovertargetaction="hide" aria-label="Close chat">×</button>
       </div>
       <div id="messages" class="messages" role="log" aria-label="Conversation" aria-live="polite">
         <div class="message assistant"><p>Welcome to Flour &amp; Fable! What can I help you with today?</p></div>
@@ -36,7 +115,22 @@
           <button id="send" type="submit">Send</button>
         </form>
       </div>
+      <section id="quote-panel" aria-labelledby="quote-title" hidden>
+        <header>
+          <h3 id="quote-title">Build your quote</h3>
+          <button id="quote-close" class="chat-close" type="button" aria-label="Close quote">×</button>
+        </header>
+        <form id="quote-form">
+          <fieldset>
+            <legend>Select items and enter quantities.</legend>
+            <div id="quote-items"></div>
+          </fieldset>
+          <div class="quote-actions">
+            <p id="quote-status" role="status"></p>
+            <button id="quote-confirm" type="submit">Confirm quantities</button>
+          </div>
+        </form>
+      </section>
   </section>
-  </main>
 </body>
 </html>

@@ -17,3 +17,6 @@ If a confirmed item becomes unavailable, the bakery will email you before pickup
 
 ## Special dietary requests
 Tell the bakery about an allergy or dietary restriction before placing an order. The bakery can describe ingredients but cannot guarantee an allergen-free order because equipment is shared.
+
+## Ingredient changes for a custom cake
+Describe the ingredient you would like removed or replaced when requesting a custom cake quote. The bakery will confirm whether it can make the change and whether the change affects the price. An ingredient substitution cannot guarantee that the finished cake is free of an allergen because equipment is shared.

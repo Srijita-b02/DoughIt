@@ -7,6 +7,13 @@ let pending = false;
 let previousQuestion = "";
 let earlierQuestion = "";
 let previousWasOrderItem = false;
+const quotePanel = document.querySelector("#quote-panel");
+const quoteForm = document.querySelector("#quote-form");
+const quoteItems = document.querySelector("#quote-items");
+const quoteStatus = document.querySelector("#quote-status");
+const quoteConfirm = document.querySelector("#quote-confirm");
+const quoteClose = document.querySelector("#quote-close");
+const usd = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
 const deadlineFollowUp = /^(?:(?:so\s+)?(?:when(?:\s+exactly)?|(?:exact |what )(?:date|day|time)|what(?:'s| is) the (?:exact )?(?:date|time))|(?:at\s+)?(?:\d{1,2}(?::[0-5]\d)?\s*[ap]\.?m\.?|(?:[01]\d|2[0-3]):[0-5]\d))[?.!\s]*$/i;
 
 function addMessage(text, role, sources = []) {
@@ -60,6 +67,7 @@ form.addEventListener("submit", async (event) => {
     }
     loading.remove();
     addMessage(data.answer, "assistant", data.sources);
+    if (data.quote && quotePanel) openQuote(data.quote);
     if (!deadlineFollowUp.test(question)) {
       if (!data.order_item_follow_up || !previousWasOrderItem) {
         earlierQuestion = previousQuestion;
@@ -84,5 +92,83 @@ for (const button of suggestions) {
   button.addEventListener("click", () => {
     input.value = button.dataset.question;
     form.requestSubmit();
+  });
+}
+
+function openQuote(quote) {
+  quoteItems.replaceChildren();
+  quoteStatus.textContent = "";
+  const selected = new Set(quote.suggested);
+  const related = new Set(quote.related);
+  const rank = (item) => selected.has(item.id) ? 0 : related.has(item.id) ? 1 : 2;
+  for (const item of [...quote.items].sort((a, b) => rank(a) - rank(b))) {
+    const row = document.createElement("div");
+    row.className = "quote-item";
+    const label = document.createElement("label");
+    const choice = document.createElement("input");
+    choice.type = "checkbox";
+    choice.value = item.id;
+    choice.checked = selected.has(item.id);
+    const description = document.createElement("span");
+    description.textContent = item.label;
+    const price = document.createElement("small");
+    price.className = "quote-price";
+    price.textContent = item.unit_cents === null ? "Price confirmed by bakery" : usd.format(item.unit_cents / 100);
+    description.append(price);
+    label.append(choice, description);
+    const quantity = document.createElement("input");
+    quantity.type = "number";
+    quantity.name = item.id;
+    quantity.min = 1;
+    quantity.max = 999;
+    quantity.value = 1;
+    quantity.required = true;
+    quantity.disabled = !choice.checked;
+    quantity.setAttribute("aria-label", `${item.label} quantity`);
+    choice.addEventListener("change", () => { quantity.disabled = !choice.checked; });
+    row.append(label, quantity);
+    quoteItems.append(row);
+  }
+  messages.append(quotePanel);
+  quotePanel.hidden = false;
+  messages.scrollTop = messages.scrollHeight;
+  quoteClose.focus();
+}
+
+function closeQuote() {
+  quotePanel.hidden = true;
+  input.focus();
+}
+
+if (quotePanel) {
+  quoteClose.addEventListener("click", closeQuote);
+  quoteForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const quantities = Object.fromEntries(
+      [...new FormData(quoteForm)].map(([key, value]) => [key, Number(value)])
+    );
+    if (!Object.keys(quantities).length) {
+      quoteStatus.textContent = "Select at least one item.";
+      return;
+    }
+    quoteConfirm.disabled = true;
+    quoteClose.disabled = true;
+    quoteStatus.textContent = "";
+    try {
+      const response = await fetch("/api/quote", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({quantities}),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Check the quantities and try again.");
+      addMessage(data.answer, "assistant", data.sources);
+      closeQuote();
+    } catch (error) {
+      quoteStatus.textContent = error instanceof TypeError ? "Couldn’t reach the bakery app. Please try again." : error.message;
+    } finally {
+      quoteConfirm.disabled = false;
+      quoteClose.disabled = false;
+    }
   });
 }

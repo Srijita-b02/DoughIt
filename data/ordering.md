@@ -17,3 +17,9 @@ Wait for the bakery to confirm availability and provide a card payment link. If 
 
 ## Event and office orders
 For a meeting, party, or office breakfast, email your item quantities and preferred pickup date and time. Orders of 24 or more pastries or cookies need 48 hours' notice. If an event order includes a celebration cake, submit the combined preorder at least 72 hours before pickup.
+
+## Mixed-order quote checklist
+List each item and its quantity separately, such as two pastry boxes and twelve tahini cookies. For a cake, include the flavor, size or servings, and any design or ingredient changes. If the date you give is the event date, also tell us when you can collect the order. A calculated total for the standard items does not reserve stock or confirm pickup.
+
+## Pickup for an event on a closed day
+The bakery is closed Monday and Tuesday. If your event falls on a closed day, choose an earlier open pickup day if you need the order before the event. The bakery must confirm availability for that pickup date and time. Calculate preorder notice from the requested pickup time.

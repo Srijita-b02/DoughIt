@@ -31,7 +31,8 @@ PRODUCT = re.compile(
     r"\b(?:(?:dark chocolate|vanilla bean|celebration) cake|(?:[68][ -]inch )?cake|"
     r"(?:butter|chocolate|almond) croissant|croissant|"
     r"(?:country )?sourdough|(?:rosemary sea[ -]salt )?focaccia|(?:seeded )?rye|"
-    r"(?:brown butter chocolate chip|tahini chocolate chip|tahini) cookie|cookie|"
+    r"(?:brown butter chocolate chip|tahini chocolate chip|tahini|oatmeal raisin) cookie|cookie|"
+    r"(?:french )?baguette|(?:blueberry )?muffin|"
     r"(?:raspberry jam )?scone|(?:cardamom )?bun|pastry box|pastry|bread|gift card)s?\b"
 )
 REFERENCE = re.compile(r"\b(?:it|they|them|that (?:one|item)|those|this (?:one|item))\b")
@@ -43,9 +44,10 @@ SHORT_QUESTION = re.compile(
 ADD_ON = re.compile(
     r"(?:\s*[,;!?]\s*(?:and\s+|also\s+)?|\s+and\s+|\s+also\s+)"
     r"(?=(?:(?:i (?:also )?(?:want|need|would like)|(?:do|can|could|would) (?:you|u|i)|"
-    r"what about|how (?:much|will)|(?:birthday )?candles?\b)))",
+    r"what about|how (?:much|will)|when\b|(?:birthday )?candles?\b)))",
     re.I,
 )
+ORDER_TOTAL = re.compile(r"\b(?:total\s+(?:cost|price)|(?:cost|price)\s+(?:in total|altogether|for everything)|how much\b.*\b(?:total|altogether|everything))\b", re.I)
 
 
 def normalize(text: str) -> str:
@@ -78,7 +80,7 @@ def split_requests(question: str) -> list[str]:
         clause = clause.strip(" ,;.!?")
         if not clause:
             continue
-        if parts and re.match(r"how (?:much|will)\b", clause, re.I) and re.search(
+        if parts and not ORDER_TOTAL.search(clause) and re.match(r"how (?:much|will)\b", clause, re.I) and re.search(
             r"\bcustom\b", normalize(parts[-1])
         ):
             parts[-1] = f"{parts[-1]} {clause}"

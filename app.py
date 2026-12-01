@@ -8,11 +8,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 from cake_dates import is_item_reply, order_deadline, pickup_timing
-from query_nlp import interpret, split_requests
+from query_nlp import ORDER_TOTAL, interpret, normalize, split_requests
+from quotes import CUSTOM_CAKE, QuoteOptions, QuoteRequest, catalog, dollars, is_price_request, quote_options
 from rag import BM25, FALLBACK, OllamaUnavailable, generate_answer
 
 ROOT = Path(__file__).resolve().parent
 INDEX = BM25(ROOT / "data")
+CATALOG = catalog(INDEX.passages)
 app = FastAPI(title="Flour & Fable")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
@@ -40,6 +42,7 @@ class ChatReply(BaseModel):
     answer: str
     sources: list[Source]
     order_item_follow_up: bool = False
+    quote: QuoteOptions | None = None
 
 
 @app.get("/", include_in_schema=False)
@@ -57,12 +60,75 @@ def source(filename: str, number: int):
 
 @app.post("/api/chat", response_model=ChatReply)
 def chat(request: ChatRequest):
+    options = quote_options(
+        request.question, request.previous_question, request.earlier_question,
+        [item for item, _ in CATALOG.values()],
+    )
+    try:
+        reply = answer_chat(request)
+    except HTTPException as exc:
+        if options is None or exc.status_code != 503:
+            raise
+        reply = ChatReply(answer="Select your items and quantities to calculate a quote.", sources=[])
+    if options and reply.answer == FALLBACK:
+        reply.answer = "Select your items and quantities to calculate a quote."
+    reply.quote = options
+    return reply
+
+
+@app.post("/api/quote", response_model=ChatReply)
+def calculate_quote(request: QuoteRequest):
+    if request.quantities.keys() - CATALOG.keys():
+        raise HTTPException(422, "One of the selected items is no longer on the menu.")
+    lines = []
+    sources = {}
+    subtotal = 0
+    for key, quantity in request.quantities.items():
+        item, passage = CATALOG[key]
+        if item.unit_cents is None:
+            lines.append(f"{quantity} × {item.label} · Contact the bakery for a price")
+        else:
+            cents = item.unit_cents * quantity
+            subtotal += cents
+            lines.append(f"{quantity} × {item.label} at {dollars(item.unit_cents)} · {dollars(cents)}")
+        url = f"/sources/{passage.filename}/{passage.number}"
+        sources[url] = Source(title=passage.title, section=passage.heading, url=url)
+    if CUSTOM_CAKE in request.quantities:
+        if subtotal:
+            lines.append(f"\nStandard items subtotal: {dollars(subtotal)}")
+        lines.append("Email hello@flourandfable.example with your cake details for the final quote.")
+    else:
+        lines.append(f"\nTotal: {dollars(subtotal)}")
+    return ChatReply(answer="\n".join(lines), sources=list(sources.values()))
+
+
+def answer_chat(request: ChatRequest) -> ChatReply:
     clauses = split_requests(request.question)
     if len(clauses) == 1:
         return answer_question(request, request.question)
 
+    # A lead-in can supply the products and date for both questions.
+    if (
+        len(clauses) >= 3
+        and not re.search(r"\b(?:custom|candles?|refunds?)\b", normalize(clauses[0]))
+        and is_price_request(clauses[1])
+        and re.match(r"when\b.*\b(?:order|preorder|book)\b", clauses[2], re.I)
+    ):
+        deadline = deadline_reply(request, f"{clauses[0]} {clauses[2]}", show_bulk_alternative=True)
+        if deadline:
+            replies = [
+                ChatReply(answer="Select your items and quantities to see the total.", sources=[]),
+                deadline,
+                *(answer_question(request, clause) for clause in clauses[3:]),
+            ]
+            return combine_replies(replies)
+
     cake_context = next((clause for clause in clauses if re.search(r"\bcakes?\b", clause, re.I)), "")
     replies = [answer_question(request, clause, cake_context) for clause in clauses]
+    return combine_replies(replies)
+
+
+def combine_replies(replies: list[ChatReply]) -> ChatReply:
     sources = {source.url: source for reply in replies for source in reply.sources}
     return ChatReply(
         answer="\n\n".join(reply.answer for reply in replies),
@@ -72,10 +138,18 @@ def chat(request: ChatRequest):
 
 
 def answer_question(request: ChatRequest, question: str, cake_context: str = "") -> ChatReply:
-    query, product = interpret(question, request.previous_question, request.earlier_question)
+    previous = cake_context if cake_context and cake_context != question else request.previous_question
+    query, product = interpret(question, previous, request.earlier_question)
+    custom_guide = next((p for p in INDEX.passages if p.heading == "Custom cake design, ingredients & pricing"), None)
+    context = normalize(f"{question} {previous} {request.earlier_question}")
+    if custom_guide and ORDER_TOTAL.search(question) and re.search(r"\bcustom\b", context) and re.search(r"\bcakes?\b", context):
+        return ChatReply(answer=custom_guide.body.split("\n\n")[-1], sources=[
+            Source(title=custom_guide.title, section=custom_guide.heading,
+                   url=f"/sources/{custom_guide.filename}/{custom_guide.number}")
+        ])
     hours = next((p for p in INDEX.passages if p.heading == "Opening hours & location"), None)
     if hours:
-        timing = pickup_timing(question, request.previous_question, request.earlier_question, hours.body, date.today())
+        timing = pickup_timing(question, previous, request.earlier_question, hours.body, date.today())
         if timing:
             return ChatReply(answer=timing, order_item_follow_up=is_item_reply(question), sources=[
                 Source(title=hours.title, section=hours.heading, url=f"/sources/{hours.filename}/{hours.number}")
@@ -86,21 +160,15 @@ def answer_question(request: ChatRequest, question: str, cake_context: str = "")
             sources=[],
         )
     if re.search(r"\bcustom\b", query) and re.search(r"\bcakes?\b", query):
-        guide = next((p for p in INDEX.passages if p.heading == "Custom cake design, ingredients & pricing"), None)
+        guide = custom_guide
         if guide:
             return ChatReply(answer=guide.body.split("\n\n", 1)[0], sources=[
                 Source(title=guide.title, section=guide.heading, url=f"/sources/{guide.filename}/{guide.number}")
             ])
 
-    ordering = next((p for p in INDEX.passages if p.filename == "ordering.md" and p.heading == "Order deadlines"), None)
-    if ordering:
-        deadline = order_deadline(
-            question, cake_context or request.previous_question, request.earlier_question, ordering.body, date.today()
-        )
-        if deadline:
-            return ChatReply(answer=deadline, order_item_follow_up=is_item_reply(question), sources=[
-                Source(title=ordering.title, section=ordering.heading, url=f"/sources/{ordering.filename}/{ordering.number}")
-            ])
+    deadline = deadline_reply(request, question, previous=previous)
+    if deadline:
+        return deadline
     passages = INDEX.search(query)
     if not passages:
         return ChatReply(answer=FALLBACK, sources=[])
@@ -111,4 +179,21 @@ def answer_question(request: ChatRequest, question: str, cake_context: str = "")
     cited = [passages[i - 1] for i in ids]
     return ChatReply(answer=answer, sources=[
         Source(title=p.title, section=p.heading, url=f"/sources/{p.filename}/{p.number}") for p in cited
+    ])
+
+
+def deadline_reply(
+    request: ChatRequest, question: str, *, previous: str | None = None, show_bulk_alternative: bool = False,
+) -> ChatReply | None:
+    ordering = next((p for p in INDEX.passages if p.filename == "ordering.md" and p.heading == "Order deadlines"), None)
+    if not ordering:
+        return None
+    deadline = order_deadline(
+        question, request.previous_question if previous is None else previous, request.earlier_question,
+        ordering.body, date.today(), show_bulk_alternative=show_bulk_alternative,
+    )
+    if not deadline:
+        return None
+    return ChatReply(answer=deadline, order_item_follow_up=is_item_reply(question), sources=[
+        Source(title=ordering.title, section=ordering.heading, url=f"/sources/{ordering.filename}/{ordering.number}")
     ])

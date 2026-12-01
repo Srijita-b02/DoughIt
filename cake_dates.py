@@ -18,7 +18,7 @@ DATE_PATTERNS = (
 )
 TIME_PATTERN = re.compile(r"\b(\d{1,2})(?::([0-5]\d))?\s*([ap])\.?m\.?\b|\b([01]\d|2[0-3]):([0-5]\d)\b", re.I)
 CAKE = re.compile(r"\bcakes?\b", re.I)
-BAKED_GOODS = re.compile(r"\b(?:bread|pastr(?:y|ies)|cookies?|croissants?|buns?|scones?|sourdough|focaccia|rye|loaves|loaf)\b", re.I)
+BAKED_GOODS = re.compile(r"\b(?:bread|pastr(?:y|ies)|cookies?|croissants?|buns?|scones?|muffins?|baguettes?|sourdough|focaccia|rye|loaves|loaf)\b", re.I)
 ITEM = rf"(?:(?:a|an|the|some|\d+)\s+)?(?:celebration\s+)?(?:{CAKE.pattern}|{BAKED_GOODS.pattern})"
 ITEM_REPLY = re.compile(
     rf"(?:actually[,]?\s+)?(?:(?:only|just)\s+)?{ITEM}"
@@ -34,7 +34,7 @@ def is_item_reply(question: str) -> bool:
 
 PICKUP_TIMING = re.compile(
     r"\b(?:when|earliest)\b.*\b(?:receive|pick\s*up|collect|earliest|"
-    r"get\s+(?:(?:the|my|our)\s+)?(?:order|cake|it))\b", re.I
+    r"get\s+(?:(?:the|my|our)\s+)?(?:order|cake|it|products?|items?))\b", re.I
 )
 
 
@@ -90,7 +90,10 @@ def resolve_date(match: re.Match[str], today: date) -> date:
     raise ValueError("No upcoming date")
 
 
-def order_deadline(question: str, previous: str, earlier: str, policy: str, today: date) -> str | None:
+def order_deadline(
+    question: str, previous: str, earlier: str, policy: str, today: date,
+    *, show_bulk_alternative: bool = False,
+) -> str | None:
     follow_up = re.fullmatch(r"\s*(?:so\s+)?(?:when(?:\s+exactly)?|(?:exact |what )(?:date|day|time)|what(?:'s| is) the (?:exact )?(?:date|time))[?.!\s]*", question, re.I)
     time_follow_up = TIME_PATTERN.fullmatch(re.sub(r"^at\s+", "", question.strip(), flags=re.I).rstrip("?!."))
     if is_item_reply(question):
@@ -119,7 +122,11 @@ def order_deadline(question: str, previous: str, earlier: str, policy: str, toda
         rule = re.search(r"Celebration cakes require at least (\d+) hours", policy)
     else:
         bulk = re.search(r"For orders of (\d+) or more pastries or cookies, allow at least (\d+) hours", policy)
-        quantity = re.search(r"\b(\d+)\s+(?:pastr(?:y|ies)|cookies?|croissants?|buns?|scones?)\b", item_context, re.I)
+        quantity = re.search(
+            r"\b(\d+)\s+(?:(?:butter|chocolate|almond|cardamom|raspberry jam|blueberry|"
+            r"brown butter chocolate chip|tahini chocolate chip|oatmeal raisin)\s+)?"
+            r"(?:pastr(?:y|ies)|cookies?|croissants?|buns?|scones?|muffins?)\b", item_context, re.I
+        )
         rule = re.search(r"Submit bread, pastry, and cookie preorders at least (\d+) hours", policy)
     if not rule:
         return None
@@ -132,6 +139,11 @@ def order_deadline(question: str, previous: str, earlier: str, policy: str, toda
     notice = int(rule[1])
     if not is_cake and bulk and quantity and int(quantity[1]) >= int(bulk[1]):
         notice = int(bulk[2])
+    bulk_notice = None
+    if show_bulk_alternative and not is_cake and bulk and not quantity and re.search(
+        r"\b(?:pastr(?:y|ies)|cookies?|croissants?|buns?|scones?|muffins?)\b", item_context, re.I
+    ):
+        bulk_notice = int(bulk[2])
     order = "both" if is_cake and is_baked_goods else "the cake" if is_cake else "your items"
     if pickup.toordinal() <= (notice + 23) // 24:
         return "Please enter a later pickup date so I can calculate the deadline."
@@ -143,12 +155,19 @@ def order_deadline(question: str, previous: str, earlier: str, policy: str, toda
         hours = int(hour) % 12 + (12 if period.lower() == "p" else 0) if period else int(hour24)
         pickup_at = datetime(pickup.year, pickup.month, pickup.day, hours, int(minute or minute24 or 0))
         deadline = pickup_at - timedelta(hours=notice)
-        return f"Order {order} by {format_date(deadline)} at {format_time(deadline)}"
+        answer = f"Order {order} by {format_date(deadline)} at {format_time(deadline)}"
+        if bulk_notice:
+            bulk_deadline = pickup_at - timedelta(hours=bulk_notice)
+            answer += f" For {bulk[1]} or more pastries or cookies, order by {format_date(bulk_deadline)} at {format_time(bulk_deadline)}"
+        return answer
 
     deadline = pickup - timedelta(days=notice // 24)
     if notice % 24:
         return f"This order requires at least {notice} hours’ notice. What time would you like to pick up on {format_date(pickup)}?"
     answer = f"Order {order} by {format_date(deadline)}, at the same time of day as pickup."
+    if bulk_notice and bulk_notice % 24 == 0:
+        bulk_deadline = pickup - timedelta(days=bulk_notice // 24)
+        answer += f" For {bulk[1]} or more pastries or cookies, order by {format_date(bulk_deadline)} at the pickup time."
     if follow_up:
         return f"{answer} What time would you like to pick up?"
     return answer
