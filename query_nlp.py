@@ -40,6 +40,13 @@ SHORT_QUESTION = re.compile(
     r"what about (?:pricing|storage|ingredients|allergens?))(?: please)?"
 )
 
+ADD_ON = re.compile(
+    r"(?:\s*[,;!?]\s*(?:and\s+|also\s+)?|\s+and\s+|\s+also\s+)"
+    r"(?=(?:(?:i (?:also )?(?:want|need|would like)|(?:do|can|could|would) (?:you|u|i)|"
+    r"what about|how (?:much|will)|(?:birthday )?candles?\b)))",
+    re.I,
+)
+
 
 def normalize(text: str) -> str:
     text = unicodedata.normalize("NFKC", text).casefold().replace("’", "'")
@@ -63,3 +70,18 @@ def interpret(question: str, previous: str, earlier: str) -> tuple[str, str]:
         if products:
             break
     return query, ""
+
+
+def split_requests(question: str) -> list[str]:
+    parts = []
+    for clause in ADD_ON.split(question):
+        clause = clause.strip(" ,;.!?")
+        if not clause:
+            continue
+        if parts and re.match(r"how (?:much|will)\b", clause, re.I) and re.search(
+            r"\bcustom\b", normalize(parts[-1])
+        ):
+            parts[-1] = f"{parts[-1]} {clause}"
+        else:
+            parts.append(clause)
+    return parts or [question]
