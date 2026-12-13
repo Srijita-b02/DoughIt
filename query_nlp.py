@@ -87,3 +87,56 @@ def split_requests(question: str) -> list[str]:
         else:
             parts.append(clause)
     return parts or [question]
+
+def split_quote_and_deadline(question: str) -> tuple[str, list[str]] | None:
+    """Return the deadline question with its order context, plus other requests."""
+    price_question = r"how\s+much\b(?!\s+notice\b)"
+    deadline_question = (
+        r"when\s+(?:should|do|can|must)\s+(?:i|we)\s+"
+        r"(?:order|pre[- ]?order|book)\b"
+    )
+
+    if not re.search(price_question, question, re.I):
+        return None
+    if not re.search(deadline_question, question, re.I):
+        return None
+
+    # Make a sentence break before either question visible to split_requests().
+    prepared = re.sub(
+        rf"\.\s+(?=(?:{price_question}|{deadline_question}))",
+        ", ",
+        question,
+        flags=re.I,
+    )
+
+    # Handle "6th Dec how much..." while preserving "and how much...".
+    prepared = re.sub(
+        rf"(?<=\w)(?<!\band)\s+(?={price_question})",
+        ", ",
+        prepared,
+        flags=re.I,
+    )
+
+    clauses = split_requests(prepared)
+    if len(clauses) < 3:
+        return None
+
+    context, first, second, *remaining = clauses
+
+    # These requests have their own handlers. Keep them on the normal path
+    # if they're already part of the opening clause.
+    if re.search(r"\b(?:custom|candles?|refunds?)\b", normalize(context)):
+        return None
+
+    if re.match(price_question, first, re.I) and re.match(
+        deadline_question, second, re.I
+    ):
+        deadline_clause = second
+    elif re.match(deadline_question, first, re.I) and re.match(
+        price_question, second, re.I
+    ):
+        deadline_clause = first
+    else:
+        return None
+
+    return f"{context} {deadline_clause}", remaining

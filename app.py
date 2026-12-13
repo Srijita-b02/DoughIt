@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 from cake_dates import is_item_reply, order_deadline, pickup_timing
-from query_nlp import ORDER_TOTAL, interpret, normalize, split_requests
+from query_nlp import ORDER_TOTAL, interpret, normalize, split_requests,split_quote_and_deadline
 from quotes import CUSTOM_CAKE, QuoteOptions, QuoteRequest, catalog, dollars, is_price_request, quote_options
 from rag import BM25, FALLBACK, OllamaUnavailable, generate_answer
 
@@ -103,29 +103,41 @@ def calculate_quote(request: QuoteRequest):
 
 
 def answer_chat(request: ChatRequest) -> ChatReply:
+    quote_and_deadline = split_quote_and_deadline(request.question)
+    if quote_and_deadline is not None:
+        deadline_question, remaining_questions = quote_and_deadline
+        deadline = deadline_reply(
+            request,
+            deadline_question,
+            show_bulk_alternative=True,
+        )
+
+        if deadline is not None:
+            replies = [
+                ChatReply(
+                    answer="Select your items and quantities to see the total.",
+                    sources=[],
+                ),
+                deadline,
+            ]
+            replies.extend(
+                answer_question(request, question)
+                for question in remaining_questions
+            )
+            return combine_replies(replies)
+
     clauses = split_requests(request.question)
     if len(clauses) == 1:
         return answer_question(request, request.question)
 
-    # A lead-in can supply the products and date for both questions.
-    if (
-        len(clauses) >= 3
-        and not re.search(r"\b(?:custom|candles?|refunds?)\b", normalize(clauses[0]))
-        and is_price_request(clauses[1])
-        and re.match(r"when\b.*\b(?:order|preorder|book)\b", clauses[2], re.I)
-    ):
-        deadline = deadline_reply(request, f"{clauses[0]} {clauses[2]}", show_bulk_alternative=True)
-        if deadline:
-            replies = [
-                ChatReply(answer="Select your items and quantities to see the total.", sources=[]),
-                deadline,
-                *(answer_question(request, clause) for clause in clauses[3:]),
-            ]
-            return combine_replies(replies)
-
-    cake_context = next((clause for clause in clauses if re.search(r"\bcakes?\b", clause, re.I)), "")
-    replies = [answer_question(request, clause, cake_context) for clause in clauses]
-    return combine_replies(replies)
+    cake_context = next(
+        (clause for clause in clauses if re.search(r"\bcakes?\b", clause, re.I)),
+        "",
+    )
+    return combine_replies([
+        answer_question(request, clause, cake_context)
+        for clause in clauses
+    ])
 
 
 def combine_replies(replies: list[ChatReply]) -> ChatReply:
