@@ -196,7 +196,15 @@ def answer_question(request: ChatRequest, question: str, cake_context: str = "")
     deadline = deadline_reply(request, question, previous=previous)
     if deadline:
         return deadline
-    passages = INDEX.search(query)
+    options = quote_options(
+        question, previous, request.earlier_question, [item for item, _ in CATALOG.values()]
+    )
+    allowed_sections = None
+    if options and (options.suggested or options.related):
+        price_sections = [CATALOG[item.id][1] for item in options.items]
+        if {section.heading for section in price_sections} == {"Pastries"}:
+            allowed_sections = {(section.filename, section.number) for section in price_sections}
+    passages = INDEX.search(query, allowed_sections=allowed_sections)
     if not passages:
         return ChatReply(answer=FALLBACK, sources=[])
     try:

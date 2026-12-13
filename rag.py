@@ -58,10 +58,15 @@ class BM25:
         self.average = sum(self.lengths) / len(self.lengths)
         self.frequency = Counter(term for counts in self.terms for term in counts)
 
-    def search(self, question: str, limit: int = 5) -> list[Passage]:
+    def search(
+        self, question: str, limit: int = 5, *, allowed_sections: set[tuple[str, int]] | None = None
+    ) -> list[Passage]:
         query = set(tokenize(question)) & self.frequency.keys()
         ranked = []
         for index, counts in enumerate(self.terms):
+            passage = self.passages[index]
+            if allowed_sections is not None and (passage.filename, passage.number) not in allowed_sections:
+                continue
             normalization = 1.5 * (0.25 + 0.75 * self.lengths[index] / self.average)
             score = 0.0
             for term in sorted(query & counts.keys()):

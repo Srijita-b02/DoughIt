@@ -103,3 +103,33 @@ class OrderQueryTests(unittest.TestCase):
             [source.section for source in reply.sources],
             ["Order deadlines"],
         )
+    def test_pastry_price_queries_only_send_pastry_evidence(self):
+        cases = (
+            ("What are your pastry prices?", ""),
+            ("How much is a butter croissant?", ""),
+            ("How much?", "Tell me about butter croissants."),
+        )
+
+        for question, previous_question in cases:
+            with self.subTest(question=question):
+                request = ChatRequest(
+                    question=question,
+                    previous_question=previous_question,
+                )
+
+                with patch(
+                    "app.generate_answer",
+                    return_value=("A butter croissant is $4.25.", [1]),
+                ) as model:
+                    reply = chat(request)
+
+                model.assert_called_once()
+                passages = model.call_args.args[1]
+                self.assertEqual(
+                    [(p.filename, p.heading) for p in passages],
+                    [("menu.md", "Pastries")],
+                )
+                self.assertEqual(
+                    [source.section for source in reply.sources],
+                    ["Pastries"],
+                )
