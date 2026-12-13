@@ -135,11 +135,26 @@ def answer_chat(request: ChatRequest) -> ChatReply:
         "",
     )
     return combine_replies([
-        answer_question(request, clause, cake_context)
+        answer_compound_part(request, clause, cake_context)
         for clause in clauses
     ])
 
+def answer_compound_part(
+    request: ChatRequest, question: str, cake_context: str = ""
+) -> ChatReply:
+    try:
+        return answer_question(request, question, cake_context)
+    except HTTPException as exc:
+        if exc.status_code != 503:
+            raise
 
+        return ChatReply(
+            answer=(
+                f'I couldn’t answer “{question.strip()}” because '
+                "bakery guide lookup is temporarily unavailable."
+            ),
+            sources=[],
+        )
 def combine_replies(replies: list[ChatReply]) -> ChatReply:
     sources = {source.url: source for reply in replies for source in reply.sources}
     return ChatReply(

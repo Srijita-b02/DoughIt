@@ -81,3 +81,25 @@ class OrderQueryTests(unittest.TestCase):
             reply = chat(ChatRequest(question="How much?", previous_question="Tell me about butter croissants."))
         self.assertEqual(reply.quote.suggested, ["butter-croissant"])
         self.assertEqual([item.id for item in reply.quote.items], ["butter-croissant"])
+    def test_deadline_survives_a_failed_faq_in_the_same_message(self):
+        request = ChatRequest(
+            question=(
+                "When should I order a cake for December 24, "
+                "and do you sell gift cards?"
+            )
+        )
+
+        with (
+            patch("app.date", EarlyDecember),
+            patch("app.generate_answer", side_effect=OllamaUnavailable) as model,
+        ):
+            reply = chat(request)
+
+        model.assert_called_once()
+        self.assertIn("December 21, 2026", reply.answer)
+        self.assertIn("gift cards", reply.answer.lower())
+        self.assertIn("temporarily unavailable", reply.answer.lower())
+        self.assertEqual(
+            [source.section for source in reply.sources],
+            ["Order deadlines"],
+        )
